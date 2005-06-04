@@ -1,7 +1,7 @@
 // The main thing operations
 
-#include "libthing.h"
-#include "libthing_backend.h"
+#include "thing/libthing.h"
+#include "thing/libthing_backend.h"
 #include "libthing_defaults.h" // Default thing operations
 #include "os.h"
 #include "types.h"
