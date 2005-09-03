@@ -101,37 +101,45 @@ thing * thing_duplicate(thing * t) {
 	return call(duplicate);
 }
 
-bool thing_send(thing * t, thread_num receiver) {
+bool thing_send(thing * t, pid_t receiver) {
 	// Get the encoded data from the back end
 	void * data = NULL;
 	size_t size = 0;
 	
-	bool result = call(encode, &data, &size, receiver.pid);
+	bool result = call(encode, &data, &size, receiver);
+	// (reply_ipc sends without waiting for an answer: the receiver only receives)
+	struct ipc_mesg ipc_out = { .to = receiver, .message = -1 };
 	
 	if (!result) {
 		// Send a failed message
-		send_ipc(receiver, -1, NULL, 0, NULL, 0);
+		reply_ipc(&ipc_out);
 		call(finished_encode, data, size);
 		return false;
 	}
 		
 	// Now send the IPC
 	// First the size of data
-	send_ipc(receiver, size, NULL, 0, NULL, 0);
+	ipc_out.message = size;
+	reply_ipc(&ipc_out);
 	
 	// Now the data itself
-	send_ipc(receiver, t->type, data, size, NULL, 0);
+	ipc_out.message = t->type;
+	ipc_out.copy_data = data;
+	ipc_out.copy_length = size;
+	reply_ipc(&ipc_out);
 	call(finished_encode, data, size);
 	return true;
 }
 
-thing * thing_receive(thread_num sender) {
+thing * thing_receive(pid_t sender) {
 	u32 code;
 	u32 size;
 	void * data;
 
 	// Get the size from IPC	
-	receive_ipc_from(sender, &size, NULL, 0, NULL, 0);
+	struct ipc_mesg ipc_in = { .to = sender };
+	receive_ipc(&ipc_in);
+	size = ipc_in.message;
 	
 	if (size == (u32)-1)
 		return NULL; // Sending failed
@@ -141,7 +149,7 @@ thing * thing_receive(thread_num sender) {
 		printf("libthing: Received a thing of size 0x%x, which was too big\n",
 			(unsigned int)size);
 		// Take in the other IPC as well
-		receive_ipc_from(sender, NULL, NULL, 0, NULL, 0);
+		receive_ipc(&ipc_in);
 		return NULL;
 	}
 	
@@ -149,12 +157,15 @@ thing * thing_receive(thread_num sender) {
 	data = (void *)malloc(size);
 	
 	if (!data) {
-		receive_ipc_from(sender, NULL, NULL, 0, NULL, 0);
+		receive_ipc(&ipc_in);
 		return NULL;
 	}
 	
 	// Now read in the data
-	receive_ipc_from(sender, &code, data, size, NULL, 0);
+	ipc_in.copy_data = data;
+	ipc_in.copy_length = size;
+	receive_ipc(&ipc_in);
+	code = ipc_in.message;
 	
 	// Make sure the thing type is valid
 	if (code >= thing_end || thing_ops[code] == NULL) {
