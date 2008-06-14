@@ -1,5 +1,5 @@
 # libthing: read and write things, whatever they are
-C_CODE = main.c
+C_CODE = main.c stdio.c
 CLEAN = libthing.a
 
 all: libthing.a

@@ -6,7 +6,10 @@
 #include "stdlib.h"
 #include "thing/thing.h"
 
+#include "stdio_thing.h"
+
 bool thing_close(thing *t){
+	stdio_thing_closed(t);
 	bool ok = (t->close == NULL) || t->close(t->cookie);
 	free(t);
 	return ok;
