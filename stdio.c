@@ -17,8 +17,16 @@ static bool write(const void *data, size_t length){
 
 #define TURN 10 // (ms)
 
+static bool can_read(void){
+	return default_thing->stream_read != NULL || default_thing->stream_read_string != NULL;
+}
+
+static size_t try_read(void *data, size_t max){
+	return can_read() ? thing_read_s(default_thing, data, max) : 0;
+}
+
 static size_t read(void *data, size_t max){
-	if(max == 0 || (default_thing->stream_read == NULL && default_thing->stream_read_string == NULL)){
+	if(max == 0 || !can_read()){
 		return 0;
 	}
 	size_t length;
@@ -30,7 +38,7 @@ static size_t read(void *data, size_t max){
 	return length;
 }
 
-static const stdio_hooks thing_hooks = { .write = write, .read = read };
+static const stdio_hooks thing_hooks = { .write = write, .read = read, .try_read = try_read };
 
 void __libc_set_default_output(const thing *t){
 	fflush(stdout); // (what's printed already goes where it was going to)
