@@ -1,6 +1,6 @@
 //              ---- stdio.c ----
 // this source code (making up part of libthing)
-// is copyright 2008 ScottNZ LTD, ALL RIGHTS RESERVED
+// is copyright 2008 Scott Parlane, ALL RIGHTS RESERVED
 // this code is covered by the BGL (BFOS Global License)
 
 #include "stdio.h"
